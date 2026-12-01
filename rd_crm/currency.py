@@ -1,10 +1,57 @@
 """Source currency and confirmed defaults remain distinct and auditable."""
-from sqlalchemy import select, insert, update
+import os
+
+from sqlalchemy import inspect, select, insert, update
 
 from rd_import import db as source_db
 from rd_import.codec import loads
 from . import db
 from .clients import CRMError, required
+
+# The Balance API sends no Currency on any voucher; RDIC keeps its Balance books in INR.
+SOURCE_CURRENCY = 'INR'
+SOURCE_DEFAULT_BASIS = ('Balance API sends no currency on its vouchers; RDIC confirmed that '
+                        'Balance amounts are in INR. Used only when a voucher has no currency.')
+
+
+def source_currency() -> str | None:
+    """Company-wide fallback currency; RD_SOURCE_CURRENCY=off disables it."""
+    value = os.environ.get('RD_SOURCE_CURRENCY', SOURCE_CURRENCY).strip().upper()
+    if value in ('', 'OFF', 'NONE'):
+        return None
+    if len(value) != 3 or not value.isalpha():
+        raise CRMError('RD_SOURCE_CURRENCY must be a three-letter currency code or "off".')
+    return value
+
+
+def _writer(engine, locked):
+    # Inside an import the caller already holds the importer lock; do not wait on it again.
+    return engine.begin() if locked else db.transaction(engine)
+
+
+def ensure_source_defaults(engine, *, locked=False) -> dict:
+    """Give each source company a company-wide default ('*') once, then refresh.
+
+    An existing default for a company is never replaced, and endpoint-specific defaults
+    still win. A voucher that carries its own Currency always keeps it. Pass
+    ``locked=True`` when the caller already owns the importer lock.
+    """
+    code = source_currency()
+    tables = inspect(engine)
+    if not code or not tables.has_table(db.currency_defaults.name):
+        return dict(added=[], currency=code)
+    with _writer(engine, locked) as c:
+        companies = set(c.execute(select(source_db.vouchers.c.company).distinct()).scalars())
+        if tables.has_table(source_db.source_companies.name):
+            companies |= set(c.execute(select(source_db.source_companies.c.code)).scalars())
+        covered = set(c.execute(select(db.currency_defaults.c.company).where(
+            db.currency_defaults.c.endpoint == '*')).scalars())
+        added = sorted(company for company in companies - covered if company)
+        for company in added:
+            c.execute(insert(db.currency_defaults).values(company=company, endpoint='*',
+                currency=code, basis=SOURCE_DEFAULT_BASIS, confirmed_at=db.now()))
+    refreshed = refresh_resolutions(engine, locked=locked)
+    return dict(added=added, currency=code, refreshed=refreshed)
 
 
 def resolve(raw: str | None, default: str | None) -> tuple[str | None, str]:
@@ -41,9 +88,9 @@ def defaults(engine) -> list[dict]:
             db.currency_defaults.c.company, db.currency_defaults.c.endpoint)).mappings()]
 
 
-def refresh_resolutions(engine) -> dict:
+def refresh_resolutions(engine, *, locked=False) -> dict:
     """Persist derived values in CRM tables, never in imported source fields."""
-    with db.transaction(engine) as c:
+    with _writer(engine, locked) as c:
         policies = {(r['company'], r['endpoint']): r['currency'] for r in
                     c.execute(select(db.currency_defaults)).mappings()}
         existing = {r['voucher_id']: r for r in c.execute(select(db.currency_resolutions)).mappings()}

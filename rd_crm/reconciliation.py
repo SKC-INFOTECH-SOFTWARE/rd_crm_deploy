@@ -195,6 +195,9 @@ def after_import(engine, run_id):
     if not inspect(engine).has_table(db.settings.name):
         return dict(status='not_initialized')
     try:
+        # New source companies get the INR default, and new vouchers their resolved currency.
+        from . import currency
+        currency.ensure_source_defaults(engine, locked=True)
         checked = report(engine)
         result = dict(status='checked', run_id=run_id, checked_at=db.now(),
                       summary=checked['summary'], ledger_summary=checked['ledger_summary'],
