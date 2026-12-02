@@ -21,3 +21,6 @@ data/
 .ipynb_checkpoints/
 # Personal notebook copies can contain saved business data.
 *.local.ipynb
+# Approved business data (supplier catalog). Commit with git add -f only while the
+# repository is private; it contains supplier names, GSTINs and phone numbers.
+deploy/private/

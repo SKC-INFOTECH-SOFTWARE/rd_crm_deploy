@@ -196,8 +196,13 @@ def after_import(engine, run_id):
         return dict(status='not_initialized')
     try:
         # New source companies get the INR default, and new vouchers their resolved currency.
-        from . import currency
+        from . import currency, supplier_catalog
         currency.ensure_source_defaults(engine, locked=True)
+        try:
+            # Suppliers whose source parties arrived in this import get their profiles now.
+            supplier_catalog.sync_profiles(engine, locked=True)
+        except Exception:
+            pass  # Preflight and the Suppliers page report catalog problems.
         checked = report(engine)
         result = dict(status='checked', run_id=run_id, checked_at=db.now(),
                       summary=checked['summary'], ledger_summary=checked['ledger_summary'],

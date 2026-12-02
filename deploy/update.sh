@@ -13,6 +13,19 @@ for command_name in docker git curl; do
 done
 
 test -f .env || { echo "Missing .env" >&2; exit 2; }
+
+# The approved supplier catalog may arrive in the checkout at deploy/private/ (only in a
+# private repository). It fills a missing or empty runtime file and never overwrites a
+# catalog that already lists suppliers.
+supplier_seed=deploy/private/supplier_directory.json
+supplier_file=runtime-config/supplier_directory.json
+if [ -f "$supplier_seed" ] && { [ ! -f "$supplier_file" ] || ! grep -q '"party_id"' "$supplier_file"; }; then
+  mkdir -p runtime-config
+  cp "$supplier_seed" "$supplier_file"
+  chmod 644 "$supplier_file"
+  echo "Installed the approved supplier catalog from $supplier_seed."
+fi
+
 for file_name in import_config.json client_data_overrides.json \
   client_identity_groups.json ignored_clients.json client_profile_enrichment.json \
   supplier_directory.json; do

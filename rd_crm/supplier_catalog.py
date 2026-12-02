@@ -10,7 +10,7 @@ from sqlalchemy import insert, select, update
 from rd_import import db as source_db
 from rd_import.codec import dumps, loads
 from rd_import.db import sync_lock
-from rd_ops.backup import verify_sqlite
+from rd_ops.backup import backup as pg_backup, verify_sqlite
 from . import clients, db
 from .identity_groups import backup_sqlite
 
@@ -89,48 +89,62 @@ def active_config(path: Path = DEFAULT_CONFIG) -> dict:
     return _cached_config(str(path), path.stat().st_mtime_ns)
 
 
-def _plans(connection, config: dict) -> list[dict]:
+def _plans(connection, config: dict, problems: list | None = None) -> list[dict]:
+    """Plan every configured supplier.
+
+    With ``problems`` as None any invalid entry raises (explicit validation). With a
+    list, an invalid entry is recorded there and skipped, so one supplier missing from
+    the imported data never hides the rest of the directory.
+    """
     source_rows = {(row['company'], row['party_id']): dict(row)
                    for row in connection.execute(select(source_db.parties)).mappings()}
     linked = {(row['company'], row['party_id']): row['client_id']
               for row in connection.execute(select(db.party_links)).mappings()}
     plans = []
     for configured in config['suppliers']:
-        entry = dict(configured)
-        entry['name'] = str(entry['name']).strip()
-        entry['mobile'] = str(entry.get('mobile') or '').strip()
-        entry['gstin'] = normalize_tax(entry.get('gstin'))
-        entry['items'] = [str(item).strip() for item in entry['items']]
-        keys = _source_keys(entry)
-        rows = []
-        for key in keys:
-            row = source_rows.get(key)
-            if row is None:
-                raise SupplierCatalogError(
-                    f'{entry["name"]}: source supplier {key[0]}/{key[1]} was not found.')
-            payload = loads(row['payload_json'])
-            role = str(payload.get('PartyType') or '').strip().upper()
-            if role != 'SUPPLIER':
-                raise SupplierCatalogError(
-                    f'{entry["name"]}: {key[0]}/{key[1]} is {role or "untyped"}, not a supplier.')
-            source_tax = normalize_tax(payload.get('TaxRegistrationNumber') or payload.get('GSTIN'))
-            if entry['gstin'] and source_tax != entry['gstin']:
-                raise SupplierCatalogError(
-                    f'{entry["name"]}: GSTIN does not match {key[0]}/{key[1]}.')
-            rows.append(row)
-        client_ids = {linked[key] for key in keys if key in linked}
-        if len(client_ids) > 1:
-            raise SupplierCatalogError(
-                f'{entry["name"]}: configured source heads are linked to multiple CRM profiles.')
-        plans.append(dict(entry=entry, keys=keys, rows=rows,
-                          client_id=next(iter(client_ids), None)))
+        try:
+            plans.append(_plan(configured, source_rows, linked))
+        except SupplierCatalogError as error:
+            if problems is None:
+                raise
+            problems.append(str(error))
     return plans
 
 
-def validate_against_database(engine, config=None) -> dict:
+def _plan(configured: dict, source_rows: dict, linked: dict) -> dict:
+    entry = dict(configured)
+    entry['name'] = str(entry['name']).strip()
+    entry['mobile'] = str(entry.get('mobile') or '').strip()
+    entry['gstin'] = normalize_tax(entry.get('gstin'))
+    entry['items'] = [str(item).strip() for item in entry['items']]
+    keys = _source_keys(entry)
+    rows = []
+    for key in keys:
+        row = source_rows.get(key)
+        if row is None:
+            raise SupplierCatalogError(
+                f'{entry["name"]}: source supplier {key[0]}/{key[1]} was not found.')
+        payload = loads(row['payload_json'])
+        role = str(payload.get('PartyType') or '').strip().upper()
+        if role != 'SUPPLIER':
+            raise SupplierCatalogError(
+                f'{entry["name"]}: {key[0]}/{key[1]} is {role or "untyped"}, not a supplier.')
+        source_tax = normalize_tax(payload.get('TaxRegistrationNumber') or payload.get('GSTIN'))
+        if entry['gstin'] and source_tax != entry['gstin']:
+            raise SupplierCatalogError(
+                f'{entry["name"]}: GSTIN does not match {key[0]}/{key[1]}.')
+        rows.append(row)
+    client_ids = {linked[key] for key in keys if key in linked}
+    if len(client_ids) > 1:
+        raise SupplierCatalogError(
+            f'{entry["name"]}: configured source heads are linked to multiple CRM profiles.')
+    return dict(entry=entry, keys=keys, rows=rows, client_id=next(iter(client_ids), None))
+
+
+def validate_against_database(engine, config=None, problems=None) -> dict:
     config = config or active_config()
     with engine.connect() as connection:
-        plans = _plans(connection, config)
+        plans = _plans(connection, config, problems)
     return dict(suppliers=len(plans), source_parties=sum(len(plan['keys']) for plan in plans),
                 linked_profiles=sum(plan['client_id'] is not None for plan in plans),
                 unlinked_profiles=sum(plan['client_id'] is None for plan in plans))
@@ -139,8 +153,9 @@ def validate_against_database(engine, config=None) -> dict:
 def resolve(engine, config=None) -> dict:
     """Resolve configured source identities to existing CRM supplier profiles."""
     config = config or active_config()
+    problems = []
     with engine.connect() as connection:
-        plans = _plans(connection, config)
+        plans = _plans(connection, config, problems)
     entries = []
     by_client = {}
     by_source = {}
@@ -152,16 +167,19 @@ def resolve(engine, config=None) -> dict:
         for key in plan['keys']:
             by_source[key] = entry
     return dict(entries=entries, by_client=by_client, by_source=by_source,
-                client_ids=set(by_client), source_parties=set(by_source))
+                client_ids=set(by_client), source_parties=set(by_source), problems=problems)
 
 
 def for_client(engine, client_id: int, config=None):
     return resolve(engine, config)['by_client'].get(int(client_id))
 
 
-def apply_catalog(connection, config: dict) -> dict:
-    """Create/link approved supplier profiles after validating the entire config."""
-    plans = _plans(connection, config)
+def apply_catalog(connection, config: dict, problems: list | None = None) -> dict:
+    """Create/link approved supplier profiles after validating the entire config.
+
+    With a ``problems`` list, invalid suppliers are skipped and recorded instead.
+    """
+    plans = _plans(connection, config, problems)
     stamp = datetime.now(timezone.utc).isoformat()
     created = linked = updated = contacts_added = 0
     applied = []
@@ -212,6 +230,27 @@ def apply_catalog(connection, config: dict) -> dict:
                 contacts_added=contacts_added, entries=applied)
 
 
+def sync_profiles(engine, *, locked=False) -> dict:
+    """Create or refresh the catalog's supplier profiles; safe to repeat.
+
+    Runs after every migration and every import, so suppliers appear once their source
+    parties are imported. Suppliers that cannot be matched are skipped and reported.
+    Pass ``locked=True`` when the caller already owns the importer lock.
+    """
+    config = active_config()
+    if not config['suppliers']:
+        return dict(suppliers=0, skipped=[])
+    problems = []
+    if locked:
+        with engine.begin() as connection:
+            result = apply_catalog(connection, config, problems)
+    else:
+        with sync_lock(engine), engine.begin() as connection:
+            result = apply_catalog(connection, config, problems)
+    result['skipped'] = problems
+    return result
+
+
 def main() -> None:
     parser = ArgumentParser(description='Validate or apply the approved supplier catalog.')
     parser.add_argument('--config', type=Path, default=DEFAULT_CONFIG)
@@ -223,9 +262,18 @@ def main() -> None:
     if not args.apply:
         print(dumps(dict(status='valid', **validate_against_database(engine, config))))
         return
+    if engine.url.get_backend_name() == 'postgresql':
+        # Production: take the same verified pg_dump that deploy/update.sh takes, first.
+        directory = args.backup or Path(os.environ.get('RD_BACKUP_DIR') or ROOT / 'data' / 'backups')
+        with sync_lock(engine):
+            backup = pg_backup(engine.url.render_as_string(hide_password=False), directory)
+            with engine.begin() as connection:
+                result = apply_catalog(connection, config)
+        result['backup'] = str(backup)
+        print(dumps(result))
+        return
     if engine.url.get_backend_name() != 'sqlite':
-        raise SupplierCatalogError(
-            'Use the production database backup workflow before applying this catalog.')
+        raise SupplierCatalogError('Applying the catalog supports SQLite and PostgreSQL only.')
     backup = args.backup or ROOT / 'data' / 'backups' / (
         'rd-before-supplier-directory-' + datetime.now().strftime('%Y%m%d-%H%M%S') + '.sqlite3')
     with sync_lock(engine):

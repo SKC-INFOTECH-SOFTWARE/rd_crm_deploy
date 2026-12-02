@@ -83,8 +83,14 @@ def run(engine, import_config: dict | None, production=False) -> dict:
             errors.append(f'client_data_overrides database validation: {error}')
     if 'supplier_directory' in loaded:
         try:
+            # A supplier not yet imported is skipped and shown on the Suppliers page, so it
+            # is a warning here rather than a reason to stop a deployment.
+            skipped = []
             config_counts['supplier_directory'] = supplier_catalog.validate_against_database(
-                engine, loaded['supplier_directory'])
+                engine, loaded['supplier_directory'], skipped)
+            warnings.extend(f'supplier_directory: skipped {problem}' for problem in skipped)
+            if not loaded['supplier_directory']['suppliers']:
+                warnings.append('supplier_directory has no suppliers; the Suppliers page is empty.')
         except Exception as error:
             errors.append(f'supplier_directory database validation: {error}')
 

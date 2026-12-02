@@ -83,6 +83,12 @@ sh deploy/update.sh
 `update.sh` takes a verified backup before migrating, runs the preflight and waits for
 readiness.
 
+The approved supplier list (`runtime-config/supplier_directory.json`) is installed from
+`deploy/private/supplier_directory.json` when the server file is missing or empty; a
+server file that already lists suppliers is never overwritten. Every migration and every
+sync then creates or refreshes the supplier profiles. A supplier whose source party is
+not imported yet is skipped and listed on the Suppliers page.
+
 ## Operations
 
 ```bash

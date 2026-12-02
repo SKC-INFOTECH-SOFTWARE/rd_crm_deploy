@@ -1,0 +1,234 @@
+{
+  "version": 1,
+  "source": "CREDITORS.xlsx",
+  "suppliers": [
+    {
+      "name": "AGARWAL CHEMICALS",
+      "mobile": "9073978791",
+      "gstin": "19AAGFA1463M1Z9",
+      "items": ["SODIUM DICHROMATE"],
+      "source_parties": [
+        {"company": "RD", "party_id": "V001593"},
+        {"company": "RDIC", "party_id": "V001593"}
+      ]
+    },
+    {
+      "name": "A.V.M. SALES P VT. LTD.",
+      "mobile": "9836708790",
+      "gstin": "19AACCA7139H1ZL",
+      "items": ["DOT", "BORIC ACID"],
+      "source_parties": [
+        {"company": "RD", "party_id": "V002100"},
+        {"company": "RDIC", "party_id": "V002100"}
+      ]
+    },
+    {
+      "name": "AMI GLOBAL LOGISTICS PVT LTD",
+      "mobile": "9831361266",
+      "gstin": "19AAPCA0351G1ZQ",
+      "items": ["SERVICES (CONTAINER BOOKING)"],
+      "source_parties": [
+        {"company": "RD", "party_id": "V002393"},
+        {"company": "RDIC", "party_id": "V002393"}
+      ]
+    },
+    {
+      "name": "BALMER LAWRI & CO. LTD",
+      "mobile": "",
+      "gstin": "19AABCB0984E1ZS",
+      "items": ["CFS"],
+      "source_parties": [
+        {"company": "RD", "party_id": "V002144"},
+        {"company": "RDIC", "party_id": "V002144"}
+      ]
+    },
+    {
+      "name": "BISWAS PLYWOOD INDUSTRIES",
+      "mobile": "",
+      "gstin": "19AEEPB9708C1ZQ",
+      "items": ["PLYWOOD"],
+      "source_parties": [
+        {"company": "RD", "party_id": "V002053"},
+        {"company": "RDIC", "party_id": "V002053"}
+      ]
+    },
+    {
+      "name": "DIVYARATNA DISTRIBUTORS",
+      "mobile": "",
+      "gstin": "19AAEFD1372N1Z6",
+      "items": ["FUEL"],
+      "source_parties": [
+        {"company": "RD", "party_id": "V001449"},
+        {"company": "RDIC", "party_id": "V001449"}
+      ]
+    },
+    {
+      "name": "EASTERN DYE CHEM PVT.LTD.",
+      "mobile": "",
+      "gstin": "19AABCE1555C1Z0",
+      "items": ["COPPER SULPHATE"],
+      "source_parties": [
+        {"company": "RD", "party_id": "V001958"},
+        {"company": "RDIC", "party_id": "V001958"}
+      ]
+    },
+    {
+      "name": "FRP AND ENGINEERING SERVICES",
+      "mobile": "8583970506",
+      "gstin": "19BNXPS2478B1ZB",
+      "items": ["ENGINEERING SERVICES"],
+      "source_parties": [
+        {"company": "RD", "party_id": "V002419"},
+        {"company": "RDIC", "party_id": "V002419"}
+      ]
+    },
+    {
+      "name": "GIRICK SHIPPING AGENCIES PVT LTD",
+      "mobile": "9082864327",
+      "gstin": "07AAGCG2826H1ZO",
+      "items": ["SERVICES (CONTAINER BOOKING)"],
+      "source_parties": [
+        {"company": "RD", "party_id": "V002528"},
+        {"company": "RDIC", "party_id": "V002528"}
+      ]
+    },
+    {
+      "name": "GLOBELINK WW INDIA PVT. LTD.",
+      "mobile": "9903001570",
+      "gstin": "19AABCG1834G1ZS",
+      "items": ["SERVICES (CONTAINER BOOKING)"],
+      "source_parties": [
+        {"company": "RD", "party_id": "V0000002757"}
+      ]
+    },
+    {
+      "name": "GOODRICH MARITIME PVT LTD",
+      "mobile": "",
+      "gstin": "19AAACG3630R1Z8",
+      "items": ["SERVICES (CLEARING AGENT)"],
+      "source_parties": [
+        {"company": "RD", "party_id": "V002254"},
+        {"company": "RDIC", "party_id": "V002254"}
+      ]
+    },
+    {
+      "name": "MH COMMOTRADE PVT LTD",
+      "mobile": "",
+      "gstin": "19AAGCM9000M1Z6",
+      "items": ["HYDROGEN PEROXIDES"],
+      "source_parties": [
+        {"company": "RD", "party_id": "V002044"},
+        {"company": "RDIC", "party_id": "V002044"},
+        {"company": "RD", "party_id": "V0000002769"}
+      ]
+    },
+    {
+      "name": "PRIME AUTO CARS LIMITED",
+      "mobile": "",
+      "gstin": "",
+      "items": ["AUTOMOTIVES"],
+      "source_parties": [
+        {"company": "RD", "party_id": "V0000002828"}
+      ]
+    },
+    {
+      "name": "R.L.BISWAS & CO.",
+      "mobile": "",
+      "gstin": "19AAGFR5299C1ZV",
+      "items": ["SERVICES (IMPORTED CONTAINER CLEARANCE)"],
+      "source_parties": [
+        {"company": "RD", "party_id": "V001552"},
+        {"company": "RDIC", "party_id": "V001552"}
+      ]
+    },
+    {
+      "name": "RARE MINES FZCO",
+      "mobile": "",
+      "gstin": "",
+      "items": ["DOT"],
+      "source_parties": [
+        {"company": "RD", "party_id": "V0000002752"}
+      ]
+    },
+    {
+      "name": "ROOP RASAYAN INDUSTRIES PRIVATE LIMITED",
+      "mobile": "",
+      "gstin": "27AAACR7798F1ZW",
+      "items": ["DOT"],
+      "source_parties": [
+        {"company": "RD", "party_id": "V0000002823"}
+      ]
+    },
+    {
+      "name": "Saral Minerals and Chemicals India LLP",
+      "mobile": "9821054996",
+      "gstin": "27ADIFS6332G1ZX",
+      "items": ["ARSENIC TRIOXIDE"],
+      "source_parties": [
+        {"company": "RD", "party_id": "V001999"},
+        {"company": "RDIC", "party_id": "V001999"}
+      ]
+    },
+    {
+      "name": "SHYAM CHEMICALS PVT. LTD",
+      "mobile": "",
+      "gstin": "24AADCS0883K1Z7",
+      "items": ["CUPRIC OXIDES", "COPPER SULPHATE"],
+      "source_parties": [
+        {"company": "RD", "party_id": "V0000002696"},
+        {"company": "RD", "party_id": "V001627"},
+        {"company": "RDIC", "party_id": "V001627"}
+      ]
+    },
+    {
+      "name": "S.PANDEY & COMPANY",
+      "mobile": "9830183049",
+      "gstin": "19AFYPP8611H2ZN",
+      "items": ["SERVICES (CLEARING IMPORT/EXPORT)"],
+      "source_parties": [
+        {"company": "RD", "party_id": "V001511"},
+        {"company": "RDIC", "party_id": "V001511"}
+      ]
+    },
+    {
+      "name": "S.S. ENTERPRISES",
+      "mobile": "9830263788",
+      "gstin": "19AAKFS3543C1Z7",
+      "items": ["HYDROGEN PEROXIDES"],
+      "source_parties": [
+        {"company": "RD", "party_id": "V001531"},
+        {"company": "RDIC", "party_id": "V001531"}
+      ]
+    },
+    {
+      "name": "TIME TECHNOPLAST LTD.",
+      "mobile": "7980072255",
+      "gstin": "19AAACT2783J1ZZ",
+      "items": ["DRUMS"],
+      "source_parties": [
+        {"company": "RD", "party_id": "V001527"},
+        {"company": "RDIC", "party_id": "V001527"}
+      ]
+    },
+    {
+      "name": "VISHNU CHEM CORPORATION",
+      "mobile": "",
+      "gstin": "09AAAFV7982Q1Z3",
+      "items": ["ARSENIC TRIOXIDES"],
+      "source_parties": [
+        {"company": "RD", "party_id": "V002096"},
+        {"company": "RDIC", "party_id": "V002096"}
+      ]
+    },
+    {
+      "name": "VISHNU CHEMICALS LIMITED (B)",
+      "mobile": "",
+      "gstin": "22AACCV1903A1Z7",
+      "items": ["CROMIC ACID"],
+      "source_parties": [
+        {"company": "RD", "party_id": "V001727"},
+        {"company": "RDIC", "party_id": "V001727"}
+      ]
+    }
+  ]
+}

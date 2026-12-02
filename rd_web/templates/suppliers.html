@@ -10,6 +10,8 @@
     <div class="field"><label for="location">City or location</label><input id="location" name="location" value="{{ filters.location }}"></div>
   </div><div class="form-actions"><button class="btn primary">Apply filters</button><a class="btn" href="{{ url_for('supplier_list') }}">Clear</a></div></form>
 </section>
+{% if not catalog.entries and not catalog.problems %}<div class="notice amber section-card"><span><strong>No approved suppliers are configured.</strong> Place the approved <code>supplier_directory.json</code> in the server's runtime-config folder, then run the update.</span></div>{% endif %}
+{% if catalog.problems %}<div class="notice amber section-card"><div><strong>{{ catalog.problems|length }} approved supplier{{ 's are' if catalog.problems|length != 1 else ' is' }} not shown.</strong> {% for problem in catalog.problems %}<div class="cell-sub">{{ problem }}</div>{% endfor %}</div></div>{% endif %}
 <div class="notice small section-card"><span>The approved supplier list controls supplied items, mobile numbers and exact accounting identities. Supplier payables are calculated separately from customer receivables. Opening balances are not supplied by the current Balance API.</span></div>
 <section class="card section-card"><div class="card-head"><div><h2>Approved suppliers</h2><p class="card-sub">{{ results.total }} matching records &middot; page {{ results.page }} of {{ results.pages }}</p></div></div>
   {% if results.rows %}<div class="table-wrap"><table class="detail-table"><thead><tr><th>Supplier</th><th>Items / services</th><th>Contact</th><th>GSTIN</th><th>Location</th>{% if show_financials %}<th>Calculated pending</th>{% endif %}<th>Next follow-up</th><th></th></tr></thead><tbody>
